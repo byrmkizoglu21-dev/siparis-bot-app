@@ -31,28 +31,43 @@ jobs:
           npm install @capacitor/core@5.7.8 @capacitor/cli@5.7.8 @capacitor/android@5.7.8
           npx cap init "Siparis Botu" "com.bayram.siparisbotu" --web-dir=www
           npx cap add android
-          cat << 'EOF' > fix_gradle.py
-          gradle_files = ["android/build.gradle", "android/app/build.gradle"]
-          block = """
-          configurations.all {
-              resolutionStrategy {
-                  force "org.jetbrains.kotlin:kotlin-stdlib:1.8.22"
-                  force "org.jetbrains.kotlin:kotlin-stdlib-common:1.8.22"
-                  force "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22"
-                  force "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22"
-              }
-              exclude group: "org.jetbrains.kotlin", module: "kotlin-stdlib-jdk7"
-              exclude group: "org.jetbrains.kotlin", module: "kotlin-stdlib-jdk8"
+          python3 - << 'EOF'
+          app_gradle = "android/app/build.gradle"
+          with open(app_gradle, "r", encoding="utf-8") as f:
+              txt = f.read()
+
+          bom_fix = """
+          dependencies {
+              implementation(platform("org.jetbrains.kotlin:kotlin-bom:1.8.22"))
           }
           """
-          for gf in gradle_files:
-              with open(gf, "r", encoding="utf-8") as f:
-                  content = f.read()
-              if "kotlin-stdlib-jdk8" not in content:
-                  with open(gf, "w", encoding="utf-8") as f:
-                      f.write(content + "\n" + block)
+          if "kotlin-bom:1.8.22" not in txt:
+              txt = txt + "\n" + bom_fix
+
+          root_gradle = "android/build.gradle"
+          with open(root_gradle, "r", encoding="utf-8") as f:
+              rtxt = f.read()
+
+          allproj_fix = """
+          allprojects {
+              configurations.configureEach {
+                  resolutionStrategy {
+                      force("org.jetbrains.kotlin:kotlin-stdlib:1.8.22")
+                      force("org.jetbrains.kotlin:kotlin-stdlib-common:1.8.22")
+                      force("org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22")
+                      force("org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22")
+                  }
+              }
+          }
+          """
+          if "configurations.configureEach" not in rtxt:
+              rtxt = rtxt + "\n" + allproj_fix
+
+          with open(app_gradle, "w", encoding="utf-8") as f:
+              f.write(txt)
+          with open(root_gradle, "w", encoding="utf-8") as f:
+              f.write(rtxt)
           EOF
-          python3 fix_gradle.py
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
