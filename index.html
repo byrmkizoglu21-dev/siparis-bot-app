@@ -3,108 +3,199 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sipariş Takip Botu</title>
+  <title>Titan Sunucu Kontrol Paneli</title>
   <style>
-    body { font-family: Arial, sans-serif; background: #0f172a; color: #fff; margin: 0; padding: 16px; }
-    .kutu { background: #1e293b; padding: 14px; border-radius: 12px; margin-bottom: 14px; }
-    input { width: 100%; padding: 10px; margin: 6px 0 12px; border-radius: 8px; border: none; box-sizing: border-box; }
-    button { width: 100%; padding: 12px; margin-top: 8px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; background: #38bdf8; color: #000; }
+    body { font-family: Arial, sans-serif; background: #0f172a; color: #fff; margin: 0; padding: 14px; }
+    h2 { margin: 0 0 12px 0; font-size: 19px; }
+    .kutu { background: #1e293b; padding: 14px; border-radius: 12px; margin-bottom: 12px; border: 1px solid #334155; }
+    label { display: block; font-size: 12px; color: #cbd5e1; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; box-sizing: border-box; font-size: 14px; }
+    button { width: 100%; padding: 11px; margin-top: 6px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; background: #38bdf8; color: #000; font-size: 13px; }
+    button:active { opacity: 0.85; }
     .yesil { background: #22c55e; color: #000; }
-    .mesaj { background: #0f172a; padding: 10px; border-radius: 8px; margin-top: 10px; white-space: pre-line; font-size: 14px; }
+    .turuncu { background: #f59e0b; color: #000; }
+    .mor { background: #a855f7; color: #fff; }
+    .gri { background: #475569; color: #fff; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .cikti { background: #0f172a; padding: 12px; border-radius: 8px; margin-top: 8px; white-space: pre-wrap; word-break: break-word; font-size: 12px; line-height: 1.45; border-left: 3px solid #22c55e; max-height: 320px; overflow-y: auto; }
+    .kp-liste { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .kp-btn { width: auto; padding: 6px 10px; margin-top: 0; font-size: 12px; border-radius: 6px; background: #f59e0b; color: #000; }
   </style>
 </head>
 <body>
-  <h2>📦 Sipariş Takip Asistanı</h2>
+  <h2>🖥️ Titan Sunucu Kontrol</h2>
 
   <div class="kutu">
-    <label>Telegram Bot Token:</label>
-    <input id="token" type="password" placeholder="BotFather'dan aldığın token" />
+    <label>Sunucu Adresi:</label>
+    <input id="serverUrl" type="text" placeholder="http://93.177.192.148:5000" />
 
-    <label>Senin Chat ID'n:</label>
-    <input id="chatId" type="text" placeholder="Örn: 123456789" />
+    <label>Sunucu API Key:</label>
+    <input id="apiKey" type="password" placeholder="TITAN_SUNUCU_GIZLI_ANAHTAR_2026" />
 
-    <button onclick="kaydet()">Kaydet</button>
-    <div id="durum" style="margin-top:8px; font-size:13px; color:#94a3b8;">Hazır.</div>
+    <div class="grid-2">
+      <button onclick="kaydet()">💾 Kaydet</button>
+      <button class="mor" onclick="baglantiTest()">📡 Bağlantı Testi</button>
+    </div>
+    <div id="durum" style="margin-top:8px; font-size:12px; color:#94a3b8;">Hazır.</div>
   </div>
 
   <div class="kutu">
-    <button onclick="komutGonder('/durum')">📊 Sipariş Durumu Çek</button>
-    <button onclick="komutGonder('/guncelle')">🔄 Kargoları Güncelle</button>
-    <button class="yesil" onclick="mesajlariCek()">📥 Son Bot Mesajlarını Göster</button>
+    <label>Hızlı Sunucu İşlemleri:</label>
+    <div class="grid-2">
+      <button onclick="komutGonder('panel')">🎛️ Panel / Dosyalar</button>
+      <button class="yesil" onclick="komutGonder('durum')">📊 Sistem Durumu</button>
+    </div>
+    <div class="grid-2">
+      <button class="gri" onclick="komutGonder('surecler')">⚙️ Python Süreçleri</button>
+      <button class="turuncu" onclick="komutGonder('kp_bul')">📦 KP Kodlarını Tara</button>
+    </div>
   </div>
 
   <div class="kutu">
-    <b>Bot Mesajları:</b>
-    <div id="liste">Henüz mesaj çekilmedi.</div>
+    <label>siparis_bot Script Çalıştır:</label>
+    <div style="display:flex; gap:8px;">
+      <select id="dosyaSec" style="margin:0; flex:1;">
+        <option value="">Önce Dosyaları Çek...</option>
+      </select>
+      <button class="gri" onclick="dosyalariCek()" style="width:90px; margin:0;">🔄 Listele</button>
+    </div>
+    <button class="yesil" style="margin-top:10px;" onclick="scriptCalistir()">▶️ Seçili Scripti Çalıştır</button>
+  </div>
+
+  <div class="kutu">
+    <b>Sunucu Çıktısı:</b>
+    <div id="cikti" class="cikti">Henüz işlem yapılmadı.</div>
+    <div id="kpBar" class="kp-liste"></div>
   </div>
 
   <script>
-    const tokenEl = document.getElementById("token");
-    const chatEl = document.getElementById("chatId");
+    const urlEl = document.getElementById("serverUrl");
+    const keyEl = document.getElementById("apiKey");
     const durumEl = document.getElementById("durum");
-    const listeEl = document.getElementById("liste");
+    const ciktiEl = document.getElementById("cikti");
+    const kpBarEl = document.getElementById("kpBar");
+    const dosyaSecEl = document.getElementById("dosyaSec");
 
-    tokenEl.value = localStorage.getItem("bot_token") || "";
-    chatEl.value = localStorage.getItem("bot_chat") || "";
+    urlEl.value = localStorage.getItem("srv_url") || "http://93.177.192.148:5000";
+    keyEl.value = localStorage.getItem("srv_key") || "TITAN_SUNUCU_GIZLI_ANAHTAR_2026";
 
     function kaydet() {
-      localStorage.setItem("bot_token", tokenEl.value.trim());
-      localStorage.setItem("bot_chat", chatEl.value.trim());
-      durumEl.innerText = "Kaydedildi!";
+      const u = urlEl.value.trim().replace(/\/+$/, "");
+      const k = keyEl.value.trim();
+      localStorage.setItem("srv_url", u);
+      localStorage.setItem("srv_key", k);
+      urlEl.value = u;
+      durumEl.innerText = "✅ Ayarlar kaydedildi.";
     }
 
-    function bilgiAl() {
-      const token = localStorage.getItem("bot_token") || tokenEl.value.trim();
-      const chat = localStorage.getItem("bot_chat") || chatEl.value.trim();
-      if (!token || !chat) {
-        durumEl.innerText = "Önce Token ve Chat ID girip Kaydet'e bas!";
+    function ayarAl() {
+      const url = (localStorage.getItem("srv_url") || urlEl.value).trim().replace(/\/+$/, "");
+      const key = (localStorage.getItem("srv_key") || keyEl.value).trim();
+      if (!url || !key) {
+        durumEl.innerText = "⚠️ Sunucu Adresi ve API Key gerekli!";
         return null;
       }
-      return { token, chat };
+      return { url, key };
     }
 
-    async function komutGonder(text) {
-      const b = bilgiAl();
-      if (!b) return;
-      durumEl.innerText = text + " gönderiliyor...";
-      const r = await fetch(`https://api.telegram.org/bot${b.token}/sendMessage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: b.chat, text })
+    function kpButonlariOlustur(metin) {
+      kpBarEl.innerHTML = "";
+      const eslesmeler = [...new Set((metin.match(/\bKP\d{8,15}\b/gi) || []).map(x => x.toUpperCase()))];
+      eslesmeler.forEach(kod => {
+        const b = document.createElement("button");
+        b.className = "kp-btn";
+        b.innerText = "📋 " + kod;
+        b.onclick = () => {
+          navigator.clipboard.writeText(kod);
+          durumEl.innerText = "📋 Kopyalandı: " + kod;
+        };
+        kpBarEl.appendChild(b);
       });
-      const d = await r.json();
-      durumEl.innerText = d.ok ? "Komut gönderildi: " + text : "Hata: " + d.description;
     }
 
-    async function mesajlariCek() {
-      const b = bilgiAl();
-      if (!b) return;
-      durumEl.innerText = "Mesajlar çekiliyor...";
-      const r = await fetch(`https://api.telegram.org/bot${b.token}/getUpdates?limit=15`);
-      const d = await r.json();
-      if (!d.ok) {
-        durumEl.innerText = "Hata: " + d.description;
+    async function baglantiTest() {
+      const a = ayarAl();
+      if (!a) return;
+      durumEl.innerText = "⏳ Sunucuya bağlanılıyor...";
+      try {
+        const r = await fetch(`${a.url}/durum`, { headers: { "X-API-KEY": a.key } });
+        const d = await r.json();
+        if (d.ok) {
+          durumEl.innerText = "✅ Sunucu çevrimiçi!";
+          ciktiEl.innerText = `${d.mesaj}\nKlasör: ${d.bot_klasoru}`;
+          kpButonlariOlustur(ciktiEl.innerText);
+        } else {
+          durumEl.innerText = "❌ Hata: " + (d.hata || "Yetkisiz");
+        }
+      } catch (e) {
+        durumEl.innerText = "❌ Bağlantı hatası (IP/Port/Firewall kontrol et).";
+      }
+    }
+
+    async function dosyalariCek() {
+      const a = ayarAl();
+      if (!a) return;
+      durumEl.innerText = "⏳ Dosyalar listeleniyor...";
+      try {
+        const r = await fetch(`${a.url}/dosyalar`, { headers: { "X-API-KEY": a.key } });
+        const d = await r.json();
+        if (!d.ok) {
+          durumEl.innerText = "❌ " + (d.hata || "Hata");
+          return;
+        }
+        dosyaSecEl.innerHTML = "";
+        const pyDosyalar = (d.dosyalar || []).filter(x => x.ad.endsWith(".py"));
+        if (pyDosyalar.length === 0) {
+          const opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = ".py dosyası bulunamadı";
+          dosyaSecEl.appendChild(opt);
+        } else {
+          pyDosyalar.forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item.ad;
+            opt.textContent = item.ad;
+            dosyaSecEl.appendChild(opt);
+          });
+        }
+        durumEl.innerText = `✅ ${pyDosyalar.length} Python dosyası bulundu.`;
+      } catch (e) {
+        durumEl.innerText = "❌ Dosya listesi alınamadı.";
+      }
+    }
+
+    async function komutGonder(komut, arguman = "") {
+      const a = ayarAl();
+      if (!a) return;
+      durumEl.innerText = `⏳ '${komut}' çalıştırılıyor...`;
+      try {
+        const r = await fetch(`${a.url}/calistir`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-API-KEY": a.key },
+          body: JSON.stringify({ komut, arguman })
+        });
+        const d = await r.json();
+        if (d.ok) {
+          durumEl.innerText = `✅ '${komut}' tamamlandı.`;
+          ciktiEl.innerText = d.cikti;
+          kpButonlariOlustur(d.cikti);
+        } else {
+          durumEl.innerText = "❌ " + (d.hata || "Hata");
+          ciktiEl.innerText = JSON.stringify(d, null, 2);
+        }
+      } catch (e) {
+        durumEl.innerText = "❌ Bağlantı hatası.";
+      }
+    }
+
+    function scriptCalistir() {
+      const secilen = dosyaSecEl.value;
+      if (!secilen) {
+        durumEl.innerText = "⚠️ Önce Listele ile bir .py dosyası seç!";
         return;
       }
-      const msgs = (d.result || [])
-        .map(x => x.message || x.channel_post)
-        .filter(m => m && m.text)
-        .reverse();
-
-      listeEl.innerHTML = "";
-      if (msgs.length === 0) {
-        listeEl.innerText = "Mesaj bulunamadı.";
-      } else {
-        msgs.forEach(m => {
-          const div = document.createElement("div");
-          div.className = "mesaj";
-          div.innerText = m.text;
-          listeEl.appendChild(div);
-        });
-      }
-      durumEl.innerText = "Güncellendi.";
+      komutGonder("script_calistir", secilen);
     }
   </script>
 </body>
-  </html>
-  
+</html>
