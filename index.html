@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sipariş Takip Botu</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #0f172a; color: #fff; margin: 0; padding: 16px; }
+    .kutu { background: #1e293b; padding: 14px; border-radius: 12px; margin-bottom: 14px; }
+    input { width: 100%; padding: 10px; margin: 6px 0 12px; border-radius: 8px; border: none; box-sizing: border-box; }
+    button { width: 100%; padding: 12px; margin-top: 8px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; background: #38bdf8; color: #000; }
+    .yesil { background: #22c55e; color: #000; }
+    .mesaj { background: #0f172a; padding: 10px; border-radius: 8px; margin-top: 10px; white-space: pre-line; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <h2>📦 Sipariş Takip Asistanı</h2>
+
+  <div class="kutu">
+    <label>Telegram Bot Token:</label>
+    <input id="token" type="password" placeholder="BotFather'dan aldığın token" />
+
+    <label>Senin Chat ID'n:</label>
+    <input id="chatId" type="text" placeholder="Örn: 123456789" />
+
+    <button onclick="kaydet()">Kaydet</button>
+    <div id="durum" style="margin-top:8px; font-size:13px; color:#94a3b8;">Hazır.</div>
+  </div>
+
+  <div class="kutu">
+    <button onclick="komutGonder('/durum')">📊 Sipariş Durumu Çek</button>
+    <button onclick="komutGonder('/guncelle')">🔄 Kargoları Güncelle</button>
+    <button class="yesil" onclick="mesajlariCek()">📥 Son Bot Mesajlarını Göster</button>
+  </div>
+
+  <div class="kutu">
+    <b>Bot Mesajları:</b>
+    <div id="liste">Henüz mesaj çekilmedi.</div>
+  </div>
+
+  <script>
+    const tokenEl = document.getElementById("token");
+    const chatEl = document.getElementById("chatId");
+    const durumEl = document.getElementById("durum");
+    const listeEl = document.getElementById("liste");
+
+    tokenEl.value = localStorage.getItem("bot_token") || "";
+    chatEl.value = localStorage.getItem("bot_chat") || "";
+
+    function kaydet() {
+      localStorage.setItem("bot_token", tokenEl.value.trim());
+      localStorage.setItem("bot_chat", chatEl.value.trim());
+      durumEl.innerText = "Kaydedildi!";
+    }
+
+    function bilgiAl() {
+      const token = localStorage.getItem("bot_token") || tokenEl.value.trim();
+      const chat = localStorage.getItem("bot_chat") || chatEl.value.trim();
+      if (!token || !chat) {
+        durumEl.innerText = "Önce Token ve Chat ID girip Kaydet'e bas!";
+        return null;
+      }
+      return { token, chat };
+    }
+
+    async function komutGonder(text) {
+      const b = bilgiAl();
+      if (!b) return;
+      durumEl.innerText = text + " gönderiliyor...";
+      const r = await fetch(`https://api.telegram.org/bot${b.token}/sendMessage`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: b.chat, text })
+      });
+      const d = await r.json();
+      durumEl.innerText = d.ok ? "Komut gönderildi: " + text : "Hata: " + d.description;
+    }
+
+    async function mesajlariCek() {
+      const b = bilgiAl();
+      if (!b) return;
+      durumEl.innerText = "Mesajlar çekiliyor...";
+      const r = await fetch(`https://api.telegram.org/bot${b.token}/getUpdates?limit=15`);
+      const d = await r.json();
+      if (!d.ok) {
+        durumEl.innerText = "Hata: " + d.description;
+        return;
+      }
+      const msgs = (d.result || [])
+        .map(x => x.message || x.channel_post)
+        .filter(m => m && m.text)
+        .reverse();
+
+      listeEl.innerHTML = "";
+      if (msgs.length === 0) {
+        listeEl.innerText = "Mesaj bulunamadı.";
+      } else {
+        msgs.forEach(m => {
+          const div = document.createElement("div");
+          div.className = "mesaj";
+          div.innerText = m.text;
+          listeEl.appendChild(div);
+        });
+      }
+      durumEl.innerText = "Güncellendi.";
+    }
+  </script>
+</body>
+  </html>
+  
