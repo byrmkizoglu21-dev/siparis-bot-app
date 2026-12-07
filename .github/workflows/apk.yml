@@ -18,10 +18,10 @@ jobs:
           node-version: 20
 
       - name: Java Kur
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       - name: Android Projesi Hazirla ve APK Derle
         run: |
@@ -40,4 +40,3 @@ jobs:
         with:
           name: siparis-botu-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          
